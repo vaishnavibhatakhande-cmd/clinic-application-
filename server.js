@@ -85,7 +85,9 @@ http.createServer(async (req,res)=>{
   switch(req.url){
    case '/profile': query('UPDATE doctor SET name=?,specialty=?,email=? WHERE id=?').run(field(b.name),field(b.specialty,false),field(b.email).toLowerCase(),owner);break
    case '/patient':
-    check(/^\d{1,3}$/.test(b.age) && +b.age<=130)
+    check(typeof b.name==='string' && /^[\p{L}\p{M} .?'-]+$/u.test(b.name) && /\p{L}/u.test(b.name),'Enter a name with letters and no numbers.')
+    check(typeof b.age==='string' && /^\d{1,3}$/.test(b.age) && +b.age<=100,'Enter a whole number from 0 to 100.')
+    check(typeof b.phone==='string' && (!b.phone || /^\d{10}$/.test(b.phone)),'Enter exactly 10 digits or leave phone blank.')
     return send({id:query('INSERT INTO patients(name,age,phone,doctor_id) VALUES(?,?,?,?)').run(field(b.name),+b.age,field(b.phone,false),owner).lastInsertRowid})
    case '/medicine':
     check(query('INSERT OR IGNORE INTO medicines(name) VALUES(?)').run(field(b.name)).changes,'Medicine already exists.')

@@ -33,7 +33,7 @@ async function api(path,body={}){
  return v
 }
 function input(name,title,type='text',value='',optional=false){
- return `<label>${title}<input name="${name}" type="${type}" value="${esc(value)}" ${optional?'':'required'} ${type==='number'?'min="0" max="130"':type==='password'?'minlength="8" maxlength="256"':'maxlength="150"'}></label>`
+ return `<label>${title}<input name="${name}" type="${type}" value="${esc(value)}" ${optional?'':'required'} ${type==='number'?'min="0" max="100"':type==='password'?'minlength="8" maxlength="256"':'maxlength="150"'}></label>`
 }
 function profile(d={}){
  return input('name','Doctor’s full name','text',d.name)+input('specialty','Specialty (optional)','text',d.specialty,true)+input('email','Email','email',d.email)
@@ -93,7 +93,25 @@ function rows(q){
  $('#list').innerHTML=records.length?`<table><thead><tr>${patients?'<th>Patient</th><th>Age</th><th>Phone</th><th></th>':'<th>Medicine name</th><th></th>'}</tr></thead><tbody>${records.map(r=>`<tr><td><span class="avatar">${esc(r.name[0].toUpperCase())}</span><b>${esc(r.name)}</b></td>${patients?`<td>${r.age}</td><td>${esc(r.phone||'—')}</td><td><button onclick="go('Patients',${r.id})">Open record →</button></td>`:'<td><span class="tag">Available</span></td>'}</tr>`).join('')}</tbody></table>`:'<p class="empty">'+(q?'No matches found.':'Add your first patient to get started.')+'</p>'
 }
 function addRecord(){
- if(page==='Patients')popup('Add patient',input('name','Full name')+input('age','Age in years','number')+input('phone','Phone (optional)','tel','',true),'Save patient','patient',null,r=>selected=r.id)
+ if(page==='Patients'){
+  popup('Add patient',input('name','Full name')+
+   '<label>Age in years (0?100)<input name="age" inputmode="numeric" required pattern="[0-9]{1,3}"></label>'+
+   '<label>Phone (optional, 10 digits)<input name="phone" type="tel" inputmode="numeric" pattern="[0-9]{10}" title="Enter exactly 10 digits"></label>',
+   'Save patient','patient',null,r=>selected=r.id)
+  const fields=modal.querySelector('form').elements
+  function restrict(el,accept,message){
+   let previous=''
+   el.oninput=()=>{
+    const valid=accept(el.value)
+    if(valid)previous=el.value
+    else el.value=previous
+    modal.querySelector('.error').textContent=valid?'':message
+   }
+  }
+  restrict(fields.namedItem('name'),v=>/^[\p{L}\p{M} .?'-]*$/u.test(v),'Use letters, spaces, periods, apostrophes or hyphens.')
+  restrict(fields.age,v=>/^\d{0,3}$/.test(v) && Number(v)<=100,'Enter a whole number from 0 to 100.')
+  restrict(fields.phone,v=>/^\d{0,10}$/.test(v),'Enter only 10 digits or leave the phone blank.')
+ }
  else popup('Add medicine',input('name','Medicine name, strength and form'),'Save medicine','medicine')
 }
 function detail(m){
