@@ -1,0 +1,38 @@
+{
+  "name": "clinic-application",
+  "version": "1.0.0",
+  "description": "Leaf Clinic with Next.js, NestJS and SQLite",
+  "scripts": {
+    "build": "tsc -p backend && next build --webpack",
+    "start": "node dist/main.js",
+    "test": "node smoke.cjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vaishnavibhatakhande-cmd/clinic-application-.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/vaishnavibhatakhande-cmd/clinic-application-/issues"
+  },
+  "homepage": "https://github.com/vaishnavibhatakhande-cmd/clinic-application-#readme",
+  "dependencies": {
+    "@nestjs/common": "^11.2.14",
+    "@nestjs/core": "^11.2.14",
+    "@nestjs/platform-express": "^11.2.14",
+    "next": "^16.5.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "playwright": "^1.66.0",
+    "prettier": "^3.10.3",
+    "typescript": "^5.9.3"
+  },
+  "private": true
+}
