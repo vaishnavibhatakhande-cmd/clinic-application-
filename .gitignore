@@ -1,0 +1,17 @@
+# Database files
+*.sqlite*
+*.db
+*.db-*
+
+# Dependencies
+node_modules/
+
+# Environment files
+.env
+.env.*
+
+# Log files
+*.log
+
+# IDE settings
+.vscode/

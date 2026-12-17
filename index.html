@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Leaf Clinic</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#183835;background:#f3f7f6;font:15px/1.5 "Segoe UI",sans-serif}
+header,.row,nav,.brand{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header,.row{justify-content:space-between}
+header{background:white;padding:16px 5%;border-bottom:1px solid #dae6e2}.brand{font-size:21px;font-weight:700;letter-spacing:-.7px}
+.logo,.avatar{display:grid;place-items:center;background:#087865;color:white;width:40px;height:40px;border-radius:13px;font:bold 29px Arial}
+.avatar{display:inline-grid;background:#daf2eb;color:#116652;font-size:14px;border-radius:50%;margin-right:10px}
+main{width:min(1100px,92%);margin:48px auto}h1,h2,p{margin:0 0 10px}h1{font-size:32px;letter-spacing:-1px}h2{font-size:20px}p,small,th{color:#58716e}
+button,input,select{font:inherit;border-radius:9px;padding:11px 16px;border:1px solid #ceded9;background:white;color:inherit}
+button{cursor:pointer;font-weight:600;color:#086958}button:hover,button.active{background:#e1f3ee}button.primary{color:white;background:#067460;border-color:transparent}button.primary:hover{background:#055548}
+nav button,.link{border:none;background:transparent}input,select{display:block;width:100%;margin-top:5px;font-weight:400}label{display:block;font-size:14px;font-weight:600;margin:14px 0}
+.card,dialog{border:1px solid #dce7e4;border-radius:17px;padding:26px;background:white;margin:20px 0;box-shadow:0 4px 14px #113c3105}
+dialog{margin:auto;width:min(680px,94%);color:inherit}dialog::backdrop{background:#102e2d66}
+.auth{max-width:450px;margin:8vh auto}.auth .brand{margin-bottom:32px}.auth button{width:100%;margin-top:10px}
+.scroll{overflow:auto}table{border-collapse:collapse;width:100%;text-align:left;margin-top:16px}td,th{padding:15px 12px;border-bottom:1px solid #e5eeeb;overflow-wrap:anywhere}th{background:#f4f8f7;font-size:13px}td:last-child{text-align:right}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.grid label{margin:6px 0}
+.error{color:#ae362b;margin:10px 0}.empty{text-align:center;padding:40px 0}.search{max-width:320px}.tag{font-size:13px;padding:5px 10px;border-radius:20px;background:#dff3ec;color:#126651}
+fieldset{border:1px solid #dbe6e3;border-radius:12px;margin:15px 0;min-width:0}b,h1,h2,p{overflow-wrap:anywhere}
+@media(max-width:650px){main{margin:22px auto}.card,dialog{padding:15px}nav{gap:0}button{padding:10px}td,th{padding:10px 6px}table{min-width:490px}.grid{grid-template-columns:1fr}}
+</style>
+<body><div id="app"></div><dialog></dialog>
+<script>
+const $=s=>document.querySelector(s),app=$('#app'),modal=$('dialog')
+const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
+const brand='<div class="brand"><span class="logo">+</span> Leaf Clinic</div>'
+let data,page='Patients',selected
+async function api(path,body={}){
+ const r=await fetch('/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
+ const v=await r.json()
+ if(v.error)throw Error(v.error)
+ return v
+}
+function input(name,title,type='text',value='',optional=false){
+ return `<label>${title}<input name="${name}" type="${type}" value="${esc(value)}" ${optional?'':'required'} ${type==='number'?'min="0" max="130"':type==='password'?'minlength="8" maxlength="256"':'maxlength="150"'}></label>`
+}
+function profile(d={}){
+ return input('name','Doctor’s full name','text',d.name)+input('specialty','Specialty (optional)','text',d.specialty,true)+input('email','Email','email',d.email)
+}
+function form(content,action){
+ return '<form>'+content+'<div class="error" role="alert"></div><button class="primary">'+action+'</button></form>'
+}
+function bind(root,path,build,done){
+ root.querySelector('form').onsubmit=async e=>{
+  e.preventDefault()
+  const f=e.target,btn=f.querySelector('.primary')
+  btn.disabled=true
+  try{
+   const result=await api(path,build?build(f):Object.fromEntries(new FormData(f)))
+   if(done)done(result)
+   modal.close()
+   await load()
+  }catch(err){f.querySelector('.error').textContent=err.message}
+  finally{btn.disabled=false}
+ }
+}
+function popup(title,content,action,path,build,done){
+ modal.innerHTML='<div class="row"><h2>'+title+'</h2><button class="link" aria-label="Close" onclick="modal.close()">✕</button></div>'+form(content,action)
+ bind(modal,path,build,done)
+ modal.showModal()
+}
+async function load(){
+ data=await api('state')
+ if(!data.doctor){
+ const setup=data.setup
+ app.innerHTML='<main class="auth card">'+brand+'<h1>'+(setup?'Create doctor profile':'Welcome back')+'</h1><p>'+(setup?'Set up your local clinic account.':'Sign in to your clinic.')+'</p>'+form((setup?profile():input('email','Email','email'))+input('password',setup?'Password (8 or more characters)':'Password','password'),setup?'Create profile':'Sign in')+'</main>'
+ bind(app,setup?'setup':'login')
+ }else render()
+}
+function go(p,id){page=p;selected=id;render()}
+async function logout(){await api('logout');selected=null;page='Patients';await load()}
+function render(){
+ app.innerHTML=`<header>${brand}<nav>${['Patients','Medicines','Profile'].map(p=>`<button class="${p===page?'active':''}" onclick="go('${p}')">${p}</button>`).join('')}</nav><div><b>${esc(data.doctor.name)}</b> <button class="link" onclick="logout()">Sign out</button></div></header><main></main>`
+ const m=$('main')
+ if(page==='Profile'){
+ m.innerHTML='<h1>Doctor profile</h1><section class="card">'+form(profile(data.doctor),'Save changes')+'</section>'
+ bind(m,'profile');return
+ }
+ if(selected){detail(m);return}
+ const patients=page==='Patients',noun=patients?'patient':'medicine'
+ m.innerHTML=`<div class="row"><div><h1>${page}</h1><p>${patients?'Open a patient record to view or add prescriptions.':'Manage the medicines available for prescriptions.'}</p></div><button class="primary" onclick="addRecord()">＋ Add ${noun}</button></div>
+ <section class="card"><div class="row"><b>${patients?'Patient directory':'Medicine catalogue'} <span class="tag">${data[page.toLowerCase()].length}</span></b><input class="search" type="search" placeholder="Search ${patients?'by name or phone':'medicines'}" oninput="rows(this.value)"></div><div class="scroll" id="list"></div></section>`
+ rows('')
+}
+function rows(q){
+ const patients=page==='Patients'
+ const records=data[page.toLowerCase()].filter(r=>(r.name+' '+(r.phone||'')).toLowerCase().includes(q.trim().toLowerCase()))
+ $('#list').innerHTML=records.length?`<table><thead><tr>${patients?'<th>Patient</th><th>Age</th><th>Phone</th><th></th>':'<th>Medicine name</th><th></th>'}</tr></thead><tbody>${records.map(r=>`<tr><td><span class="avatar">${esc(r.name[0].toUpperCase())}</span><b>${esc(r.name)}</b></td>${patients?`<td>${r.age}</td><td>${esc(r.phone||'—')}</td><td><button onclick="go('Patients',${r.id})">Open record →</button></td>`:'<td><span class="tag">Available</span></td>'}</tr>`).join('')}</tbody></table>`:'<p class="empty">'+(q?'No matches found.':'Add your first patient to get started.')+'</p>'
+}
+function addRecord(){
+ if(page==='Patients')popup('Add patient',input('name','Full name')+input('age','Age in years','number')+input('phone','Phone (optional)','tel','',true),'Save patient','patient',null,r=>selected=r.id)
+ else popup('Add medicine',input('name','Medicine name, strength and form'),'Save medicine','medicine')
+}
+function detail(m){
+ const p=data.patients.find(r=>r.id===selected),history=data.rx.filter(r=>r.patient===selected)
+ m.innerHTML=`<button class="link" onclick="go('Patients')">← All patients</button><section class="card row"><div><h1>${esc(p.name)}</h1><p>Patient #${p.id} · Age ${p.age} · ${esc(p.phone||'No phone')}</p></div><button class="primary" onclick="prescribe()">＋ New prescription</button></section><h2>Prescription history</h2>`+
+ (history.map(r=>`<section class="card"><b>${new Date(r.created).toLocaleString()}</b><div class="scroll"><table><thead><tr><th>Medicine</th><th>Dose</th><th>Frequency</th><th>Duration</th><th>Instructions</th></tr></thead><tbody>${JSON.parse(r.items).map(line=>'<tr>'+line.map(x=>'<td>'+esc(x||'—')+'</td>').join('')+'</tr>').join('')}</tbody></table></div></section>`).join('')||'<p class="card empty">No prescriptions yet.</p>')
+}
+function prescribe(){
+ popup('New prescription','<b>'+esc(data.patients.find(p=>p.id===selected).name)+'</b><div id="lines"></div><button type="button" onclick="line()">＋ Another medicine</button>','Save prescription','prescribe',f=>({patient:selected,items:Array.from(f.querySelectorAll('fieldset'),el=>Object.fromEntries(Array.from(el.querySelectorAll('input,select'),i=>[i.name,i.value])))}))
+ line()
+}
+function line(){
+ const el=document.createElement('fieldset')
+ el.innerHTML=`<label>Medicine<select required name="id"><option value="">Select medicine</option>${data.medicines.map(m=>`<option value="${m.id}">${esc(m.name)}</option>`).join('')}</select></label><div class="grid">${input('dose','Strength and dose with units')+input('frequency','Frequency')+input('duration','Duration')+input('notes','Instructions (optional)','text','',true)}</div>`+($('#lines').children.length?'<button type="button" class="link" onclick="this.parentNode.remove()">Remove</button>':'')
+ $('#lines').append(el)
+}
+load().catch(e=>app.textContent=e.message)
+</script></body></html>
