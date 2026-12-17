@@ -27,7 +27,7 @@ const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll
 const brand='<div class="brand"><span class="logo">+</span> Leaf Clinic</div>'
 let data,page='Patients',selected
 async function api(path,body={}){
- const r=await fetch('/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
+ const r=await fetch('/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,doctorId:data?.doctor?.id})})
  const v=await r.json()
  if(v.error)throw Error(v.error)
  return v
@@ -61,12 +61,16 @@ function popup(title,content,action,path,build,done){
  modal.showModal()
 }
 async function load(){
+ const previous=data?.doctor?.id
  data=await api('state')
- if(!data.doctor){
- const setup=data.setup
+ if(previous!==data.doctor?.id){selected=null;page='Patients'}
+ if(!data.doctor)auth(data.setup)
+ else render()
+}
+function auth(setup){
  app.innerHTML='<main class="auth card">'+brand+'<h1>'+(setup?'Create doctor profile':'Welcome back')+'</h1><p>'+(setup?'Set up your local clinic account.':'Sign in to your clinic.')+'</p>'+form((setup?profile():input('email','Email','email'))+input('password',setup?'Password (8 or more characters)':'Password','password'),setup?'Create profile':'Sign in')+'</main>'
+ if(!data.setup)app.querySelector('main').insertAdjacentHTML('beforeend', '<button class="link" onclick="auth('+!setup+')">'+(setup?'Back to sign in':'Create doctor account')+'</button>')
  bind(app,setup?'setup':'login')
- }else render()
 }
 function go(p,id){page=p;selected=id;render()}
 async function logout(){await api('logout');selected=null;page='Patients';await load()}
